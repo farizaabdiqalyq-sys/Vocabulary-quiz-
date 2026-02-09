@@ -1,0 +1,235 @@
+import React, { useState, useEffect } from 'react';
+import { Play, CheckCircle, XCircle, RefreshCcw, BookOpen, Award, ArrowRight } from 'lucide-react';
+
+const VOCAB_DATA = [
+  { word: "Far-reaching", definition: "Having important or widely applicable effects." },
+  { word: "Adipose tissue", definition: "Body fat used for energy storage and insulation." },
+  { word: "Anecdotal evidence", definition: "Information based on personal accounts rather than facts." },
+  { word: "Predominantly", definition: "Mostly or mainly." },
+  { word: "Offset", definition: "To balance out; counteract." },
+  { word: "Eradicated", definition: "To destroy completely; wipe out." },
+  { word: "Depleting", definition: "Reduction in the number or quantity of something." },
+  { word: "Sheds light on", definition: "To help explain something or make it easier to understand." },
+  { word: "Genome", definition: "The complete set of genetic material in an organism." },
+  { word: "Remodelled", definition: "To change the structure or form of something." },
+  { word: "Subsequent", definition: "Happening after; following." },
+  { word: "Resort to", definition: "To turn to a strategy or action because there is no other choice." },
+  { word: "Insuffcient", definition: "Not enough; inadequate." },
+  { word: "Deliberate", definition: "Done on purpose; intentional." },
+  { word: "Agile", definition: "Able to move quickly and easily." },
+  { word: "Thought-out", definition: "Produced by or showing careful consideration." },
+  { word: "Majestic", definition: "Having or showing impressive beauty or dignity." },
+  { word: "Nocturnal", definition: "Active at night." },
+  { word: "Solitary", definition: "Living alone; isolated." },
+  { word: "Forage", definition: "To search for food." },
+  { word: "Confined", definition: "Limited to a small space; restricted." },
+  { word: "Prompted", definition: "Caused something to happen; triggered." },
+  { word: "Supplementary", definition: "Extra or additional." },
+  { word: "Ensure", definition: "To make sure; guarantee." },
+  { word: "Dislodge", definition: "To knock or force something out of its position." },
+  { word: "Obese", definition: "Grossly overweight or fat." },
+  { word: "Reduced density", definition: "A decrease in how solid or thick something is (e.g., bones)." },
+  { word: "Bedridden", definition: "Confined to bed because of sickness or old age." },
+  { word: "Maternity dens", definition: "Shelters made by mother bears to give birth." },
+  { word: "Feral", definition: "Wild (used to be a pet); untamed." }
+];
+
+const shuffleArray = (array) => {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+};
+
+export default function App() {
+  const [gameState, setGameState] = useState('start'); // start, playing, result
+  const [questions, setQuestions] = useState([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [isAnswered, setIsAnswered] = useState(false);
+  const [options, setOptions] = useState([]);
+
+  // Initialize Game
+  const startGame = () => {
+    const shuffledQuestions = shuffleArray(VOCAB_DATA).slice(0, 30);
+    setQuestions(shuffledQuestions);
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setGameState('playing');
+    setIsAnswered(false);
+    setSelectedOption(null);
+  };
+
+  // Generate Options for current question
+  useEffect(() => {
+    if (gameState === 'playing' && questions.length > 0) {
+      const currentWord = questions[currentQuestionIndex];
+      
+      // Get 3 random distractors ensuring they aren't the correct answer
+      const distractors = shuffleArray(VOCAB_DATA.filter(item => item.word !== currentWord.word)).slice(0, 3);
+      
+      const newOptions = shuffleArray([currentWord, ...distractors]);
+      setOptions(newOptions);
+    }
+  }, [currentQuestionIndex, questions, gameState]);
+
+  const handleOptionClick = (word) => {
+    if (isAnswered) return;
+
+    setSelectedOption(word);
+    setIsAnswered(true);
+
+    if (word === questions[currentQuestionIndex].word) {
+      setScore(prev => prev + 1);
+    }
+  };
+
+  const nextQuestion = () => {
+    if (currentQuestionIndex + 1 < questions.length) {
+      setCurrentQuestionIndex(prev => prev + 1);
+      setIsAnswered(false);
+      setSelectedOption(null);
+    } else {
+      setGameState('result');
+    }
+  };
+
+  // --- RENDERING COMPONENTS ---
+
+  const StartScreen = () => (
+    <div className="flex flex-col items-center justify-center min-h-[500px] text-center p-6 bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-auto">
+      <div className="bg-indigo-100 p-4 rounded-full mb-6">
+        <BookOpen className="w-16 h-16 text-indigo-600" />
+      </div>
+      <h1 className="text-4xl font-bold text-gray-800 mb-4">IELTS Vocabulary Quiz</h1>
+      <p className="text-gray-600 mb-8 text-lg">
+        Проверьте свои знания 30 важных академических слов из ваших материалов.
+        <br/>Вам будет дано определение, выберите правильное слово.
+      </p>
+      <button 
+        onClick={startGame}
+        className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-8 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+      >
+        <Play size={24} />
+        Начать тест
+      </button>
+    </div>
+  );
+
+  const ResultScreen = () => {
+    const percentage = Math.round((score / questions.length) * 100);
+    let message = "";
+    let color = "";
+
+    if (percentage >= 90) { message = "Excellent! Ready for Band 8.0+"; color = "text-green-600"; }
+    else if (percentage >= 70) { message = "Great job! Keep practicing."; color = "text-blue-600"; }
+    else { message = "Good start, review the words again."; color = "text-orange-500"; }
+
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[500px] text-center p-6 bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-auto">
+        <div className="bg-yellow-50 p-4 rounded-full mb-6">
+          <Award className="w-16 h-16 text-yellow-500" />
+        </div>
+        <h2 className="text-3xl font-bold text-gray-800 mb-2">Результат</h2>
+        <div className="text-6xl font-black text-indigo-600 mb-4">{score} / {questions.length}</div>
+        <p className={`text-xl font-medium ${color} mb-8`}>{message}</p>
+        
+        <button 
+          onClick={startGame}
+          className="flex items-center gap-2 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-xl transition-colors shadow-md"
+        >
+          <RefreshCcw size={20} />
+          Попробовать снова
+        </button>
+      </div>
+    );
+  };
+
+  const GameScreen = () => {
+    const currentQuestion = questions[currentQuestionIndex];
+    const progress = ((currentQuestionIndex) / questions.length) * 100;
+
+    return (
+      <div className="max-w-2xl w-full mx-auto bg-white rounded-2xl shadow-xl overflow-hidden min-h-[600px] flex flex-col">
+        {/* Progress Bar */}
+        <div className="w-full bg-gray-200 h-2">
+          <div 
+            className="bg-indigo-600 h-2 transition-all duration-300 ease-out" 
+            style={{ width: `${progress}%` }}
+          ></div>
+        </div>
+
+        <div className="p-6 md:p-8 flex-grow flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <span className="text-sm font-bold text-gray-400 uppercase tracking-wider">
+              Question {currentQuestionIndex + 1} of {questions.length}
+            </span>
+            <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+              Score: {score}
+            </span>
+          </div>
+
+          <div className="mb-8 flex-grow">
+            <h3 className="text-gray-500 text-sm mb-2 font-medium uppercase">Definition:</h3>
+            <p className="text-2xl md:text-3xl font-serif font-medium text-gray-800 leading-tight">
+              "{currentQuestion.definition}"
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 mb-6">
+            {options.map((option, idx) => {
+              let buttonStyle = "bg-gray-50 border-2 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50 text-gray-700";
+              let icon = null;
+
+              if (isAnswered) {
+                if (option.word === currentQuestion.word) {
+                  buttonStyle = "bg-green-100 border-2 border-green-500 text-green-800 font-bold";
+                  icon = <CheckCircle size={20} />;
+                } else if (option.word === selectedOption) {
+                  buttonStyle = "bg-red-100 border-2 border-red-500 text-red-800 opacity-60";
+                  icon = <XCircle size={20} />;
+                } else {
+                  buttonStyle = "bg-gray-50 border-gray-200 text-gray-400 opacity-50";
+                }
+              }
+
+              return (
+                <button
+                  key={idx}
+                  onClick={() => handleOptionClick(option.word)}
+                  disabled={isAnswered}
+                  className={`w-full text-left p-4 rounded-xl text-lg transition-all duration-200 flex justify-between items-center ${buttonStyle}`}
+                >
+                  <span>{option.word}</span>
+                  {icon}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="h-12 flex justify-end">
+            {isAnswered && (
+              <button 
+                onClick={nextQuestion}
+                className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg transition-colors animate-fade-in"
+              >
+                {currentQuestionIndex + 1 === questions.length ? "Finish" : "Next"} <ArrowRight size={20} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 font-sans flex items-center justify-center">
+      {gameState === 'start' && <StartScreen />}
+      {gameState === 'playing' && <GameScreen />}
+      {gameState === 'result' && <ResultScreen />}
+    </div>
+  );
+}
